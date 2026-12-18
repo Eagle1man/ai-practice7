@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практика 7. Тест: ИИ-агенты</title>
+<style>
+  :root{
+    --navy:#1f3564; --navy2:#2c4a85; --accent:#c0502a; --teal:#0f6b6b;
+    --light:#eaeff7; --line:#d5deec; --ink:#1e1e1e; --grey:#6b7280; --white:#fff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:linear-gradient(160deg,#f4f7fc 0%,#e7edf7 100%);
+    color:var(--ink); min-height:100vh; display:flex; justify-content:center;
+    padding:24px 16px 40px;
+  }
+  .app{width:100%;max-width:880px}
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+  .brand{display:flex;flex-direction:column;gap:2px}
+  .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-size:24px;line-height:1.2;margin:4px 0 0;color:var(--navy);font-weight:700}
+  .sub{font-size:13px;color:var(--grey);margin-top:4px}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .pill{background:var(--white);border:1px solid var(--line);border-radius:999px;padding:7px 12px;
+    font-size:13px;color:var(--navy);white-space:nowrap;font-weight:600}
+  .pill b{color:var(--accent)}
+  .bar{height:8px;background:#dfe6f2;border-radius:999px;overflow:hidden;margin:8px 0 18px}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--navy),var(--teal));
+    border-radius:999px;transition:width .35s ease}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;
+    box-shadow:0 10px 30px rgba(31,53,100,.07);margin-bottom:16px}
+  .meta{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    font-size:12px;color:var(--grey);margin-bottom:10px}
+  .topic{background:var(--light);color:var(--navy);border-radius:999px;padding:4px 10px;font-weight:600}
+  .q{font-size:17px;line-height:1.45;font-weight:600;margin:0 0 12px}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;
+    background:var(--white);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;
+    font-size:15px;line-height:1.4;color:var(--ink);cursor:pointer;transition:.15s}
+  .opt:hover:not(:disabled){border-color:var(--navy);background:#f7f9fd}
+  .opt .key{flex:0 0 24px;height:24px;border-radius:7px;background:var(--light);color:var(--navy);
+    font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .opt.picked{border-color:var(--navy);background:#f2f5fc}
+  .opt.picked .key{background:var(--navy);color:#fff}
+  .opt.correct{border-color:var(--teal);background:#eef7f5}
+  .opt.correct .key{background:var(--teal);color:#fff}
+  .opt.wrong{border-color:var(--accent);background:#fdf1ec}
+  .opt.wrong .key{background:var(--accent);color:#fff}
+  .opt:disabled{cursor:default}
+  .explain{display:none;margin-top:10px;border-radius:10px;padding:10px 12px;font-size:14px;
+    line-height:1.5;background:#f7f9fd;border:1px solid var(--line);color:#33405a}
+  .explain.show{display:block;animation:in .2s ease}
+  .explain.good{background:#eef7f5;border-color:#bfe0d8}
+  .explain.bad{background:#fdf1ec;border-color:#f0c9b8}
+  .explain .title{font-weight:700;margin-bottom:4px;color:var(--navy)}
+  .explain.good .title{color:var(--teal)}
+  .explain.bad .title{color:var(--accent)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  .btn{font:inherit;font-weight:600;font-size:15px;border-radius:11px;padding:11px 18px;cursor:pointer;
+    border:1.5px solid transparent;transition:.15s}
+  .btn.primary{background:var(--navy);color:#fff}
+  .btn.primary:hover{background:var(--navy2)}
+  .btn.ghost{background:transparent;color:var(--navy);border-color:var(--line)}
+  .btn.ghost:hover{border-color:var(--navy)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .result{text-align:center;padding:8px 0 4px}
+  .result .big{font-size:52px;font-weight:800;color:var(--navy);line-height:1}
+  .result .cap{font-size:14px;color:var(--grey);margin-top:6px}
+  .stars{font-size:34px;letter-spacing:6px;margin:14px 0 6px;color:#e3b23c}
+  .verdict{font-size:17px;line-height:1.5;color:#33405a;margin:12px auto 0;max-width:640px}
+  .legend{font-size:12px;color:var(--grey);margin-top:12px}
+  footer{margin-top:16px;font-size:12px;color:var(--grey);text-align:center;line-height:1.5}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (max-width:640px){
+    h1{font-size:20px} .q{font-size:16px} .stats{justify-content:flex-start}
+    header{flex-direction:column} .card{padding:18px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="kicker">Практика 7 · тест</div>
+      <h1>ИИ-агенты: от ответа к действию</h1>
+      <div class="sub">Агент, инструменты, цикл, RAG, память, безопасность, prompt injection</div>
+    </div>
+    <div class="stats">
+      <div class="pill">Отвечено <b id="s-done">0</b>/<span id="s-total">0</span></div>
+      <div class="pill">Верно <b id="s-right">0</b></div>
+      <div class="pill">Очки <b id="s-score">0</b></div>
+    </div>
+  </header>
+  <div class="bar"><div id="pbar"></div></div>
+  <main id="stage"></main>
+  <footer>Практика 7 · ИИ-агенты: от ответа к действию. Ответы проверяются целиком, после проверки доступен разбор каждого вопроса.</footer>
+</div>
+
+<script>
+var QUIZ = {"questions": [{"topic": "Практика 7", "q": "Что такое ИИ-агент?", "options": ["Программа, где модель управляет действиями ради достижения цели", "Чат, который отвечает на один вопрос", "База знаний с поиском по документам", "Модель, обученная только на текстах"], "answer": 0, "explain": "Агент не просто отвечает, а достигает цели шагами: выбирает действие, смотрит на результат и решает, что дальше."}, {"topic": "Практика 7", "q": "Чем агент отличается от обычного чата?", "options": ["Чат отвечает текстом, агент выполняет шаги и может вызывать инструменты", "Чат всегда умнее агента", "Агент работает без модели", "Чат умеет только считать"], "answer": 0, "explain": "Обычный чат даёт один ответ. Агент может искать, считать, читать файлы и повторять шаги, пока не достигнет цели."}, {"topic": "Практика 7", "q": "Из каких трёх частей состоит агент?", "options": ["Модель + инструменты + цикл", "Сервер + браузер + пароль", "Промпт + токен + температура", "Данные + метки + функция потерь"], "answer": 0, "explain": "Агент = модель (мозг) + инструменты (руки) + цикл (поведение). Уберите любую часть — агент перестанет быть агентом."}, {"topic": "Практика 7", "q": "Что будет, если у агента убрать инструменты?", "options": ["Останется обычный чат: модель сможет только написать текст", "Агент станет быстрее и точнее", "Ничего не изменится", "Агент начнёт работать без цели"], "answer": 0, "explain": "Без инструментов модель не может искать, считать или менять данные — она лишь генерирует текст."}, {"topic": "Практика 7", "q": "Зачем агенту цикл действий?", "options": ["Чтобы повторять шаги, пока цель не достигнута или не сработал лимит", "Чтобы модель запоминала пароли", "Чтобы чат отвечал длиннее", "Чтобы отказаться от инструментов"], "answer": 0, "explain": "Цикл — это повторение «план → действие → наблюдение». Он заканчивается, когда цель достигнута или упёрлись в лимит."}, {"topic": "Практика 7", "q": "Что такое наблюдение в цикле агента?", "options": ["Чтение результата инструмента и решение о следующем шаге", "Ожидание ответа пользователя", "Запись действий в файл", "Остановка агента по таймеру"], "answer": 0, "explain": "После вызова инструмента агент смотрит на результат: цель достигнута или нужен ещё шаг, и если нужно — какой."}, {"topic": "Практика 7", "q": "Что обязательно должно быть у цикла агента?", "options": ["Стоп-кран: лимит шагов, времени и бюджета", "Не менее 50 шагов", "Доступ к почте пользователя", "Отсутствие проверки результатов"], "answer": 0, "explain": "Без лимитов агент может уйти в бесконечные попытки. Лимиты ограничивают число шагов, время работы и расходы."}, {"topic": "Практика 7", "q": "Какой из примеров — инструмент агента?", "options": ["Поиск в интернете и калькулятор", "Температура выборки", "Системная инструкция", "Порог вероятности токена"], "answer": 0, "explain": "Инструменты — это поиск, калькулятор, запуск кода, чтение файлов, API сервисов, почта и другие внешние действия."}, {"topic": "Практика 7", "q": "Кто на самом деле выполняет вызов инструмента?", "options": ["Программа, которая принимает заявку модели и проверяет права", "Сама модель внутри своих весов", "Пользователь вручную каждый раз", "Никто — вызов происходит только на бумаге"], "answer": 0, "explain": "Модель лишь формирует корректный запрос. Программа проверяет, существует ли инструмент и есть ли у агента право его вызвать."}, {"topic": "Практика 7", "q": "Как называют механизм, через который модель просит вызвать инструмент?", "options": ["Tool use / function calling", "Токенизация", "Температура", "Дообучение с подкреплением"], "answer": 0, "explain": "Модель пишет заявку с именем инструмента и параметрами, программа её исполняет и возвращает результат."}, {"topic": "Практика 7", "q": "Получает ли модель пароли и доступы к сервисам при вызове инструмента?", "options": ["Нет: она формирует запрос, а доступы остаются у программы", "Да, всегда, иначе не сработает", "Только если пароль короткий", "Только в тестовом режиме"], "answer": 0, "explain": "Модель не должна получать секреты. Программа сама решает, можно ли выполнить запрос и с какими правами."}, {"topic": "Практика 7", "q": "В примере с перелётом агент остановился перед покупкой. Почему?", "options": ["Покупка — действие с деньгами, поэтому нужен человек в контуре", "Агент не умеет считать рубли", "Покупка билетов запрещена законом", "Модель устала после четвёртого шага"], "answer": 0, "explain": "Опасные и необратимые действия — покупка, отправка, удаление — выполняются только после подтверждения человека."}, {"topic": "Практика 7", "q": "Чем агент принципиально отличается от обычной автоматизации?", "options": ["Агент сам выбирает шаги по результату, автоматизация идёт по заранее заданному сценарию", "Автоматизация всегда дороже", "Агент не может ошибаться", "Автоматизация использует только человека"], "answer": 0, "explain": "В автоматизации маршрут известен заранее. В агенте очередной шаг зависит от результата предыдущего."}, {"topic": "Практика 7", "q": "Когда обычная автоматизация лучше агента?", "options": ["Когда все шаги заранее известны и повторяются", "Когда задача новая и непонятная", "Когда нужен творческий ответ", "Когда число шагов неизвестно"], "answer": 0, "explain": "Если маршрут фиксирован, сценарий надёжнее и дешевле. Агент нужен там, где шаг зависит от результата."}, {"topic": "Практика 7", "q": "Как соотносятся RAG и агент?", "options": ["RAG ищет и объясняет, агент использует RAG как инструмент и может действовать дальше", "Агент — это устаревшее название RAG", "RAG может менять данные без модели", "Агент не использует поиск по документам"], "answer": 0, "explain": "RAG отвечает на вопрос «что известно?», агент — «что надо сделать и как?». RAG может быть одним из инструментов агента."}, {"topic": "Практика 7", "q": "Помнит ли языковая модель свои прошлые вызовы между запросами?", "options": ["Нет: всё нужное ей нужно передавать заново", "Да, бессрочно и без ограничений", "Да, если тот же пользователь", "Только если вопрос на русском"], "answer": 0, "explain": "Модель не хранит контекст между отдельными вызовами. Поэтому у агента есть контекст сессии, заметки и долгая память."}, {"topic": "Практика 7", "q": "Зачем агенту промежуточные заметки?", "options": ["Чтобы не повторять шаги и сохранять план после сжатия контекста или перезапуска", "Чтобы увеличить температуру", "Чтобы отказаться от журнала", "Чтобы модель отвечала быстрее"], "answer": 0, "explain": "Краткие записи «что сделано и что выяснено» повышают устойчивость длинных задач."}, {"topic": "Практика 7", "q": "Чем опасна долгая память агента?", "options": ["В ней могут утечь или устареть личные данные", "Она делает модель медленнее на 100%", "Она запрещена во всех странах", "Она требует отключить инструменты"], "answer": 0, "explain": "Всё, что агент запомнил, может оказаться устаревшим или попасть не туда. Не храните лишнего и задавайте срок жизни."}, {"topic": "Практика 7", "q": "Что означает приём ReAct?", "options": ["Мысль → действие → наблюдение, повторяемое до достижения цели", "Рекомендация → анализ → контракт", "Рекурсивная активация токенов", "Отказ агента от инструментов"], "answer": 0, "explain": "ReAct — простая схема: модель делает один шаг, смотрит на результат и решает следующий. Сложный план не обязателен."}, {"topic": "Практика 7", "q": "Как должен вести себя хороший агент, если результат шага его поправил?", "options": ["Изменить план и попробовать иначе", "Игнорировать результат и идти по первому плану", "Навсегда остановиться", "Сообщить пользователю неверные данные"], "answer": 0, "explain": "Хороший агент не выполняет план любой ценой, а корректирует его, если реальность не совпала с ожиданием."}, {"topic": "Практика 7", "q": "Когда объединение нескольких агентов оправдано?", "options": ["Когда у ролей разные инструменты и зоны ответственности", "Всегда: чем больше агентов, тем лучше", "Когда задача короткая и решается одним запросом", "Когда нет бюджета на вызовы модели"], "answer": 0, "explain": "Каждый новый агент должен иметь свой инструмент или свою ответственность. Иначе это умножение расходов и путаница."}, {"topic": "Практика 7", "q": "Почему цепочка из десяти шагов опаснее одного ответа?", "options": ["Ошибка на одном шаге становится частью следующих и множит себя", "Модель забывает русский язык", "Инструменты перестают работать после пятого шага", "В цепочке нельзя использовать проверку"], "answer": 0, "explain": "Если вероятность верного шага 95%, то для десяти шагов остаётся около 60% шансов пройти весь путь без ошибок."}, {"topic": "Практика 7", "q": "Как снизить риск роста ошибок в длинном сценарии?", "options": ["Проверять промежуточные результаты и ставить контрольные точки", "Увеличить число шагов вдвое", "Убрать журнал действий", "Дать агенту все права сразу"], "answer": 0, "explain": "Проверка промежуточных результатов и обоснование шага помогают заметить ошибку до того, как она разойдётся по цепочке."}, {"topic": "Практика 7", "q": "Какое право доступа нужно дать агенту для задачи?", "options": ["Минимально необходимое: только те инструменты, без которых задача не решается", "Максимальное: пусть будет на все случаи", "Обязательно доступ к почте и банковским счетам", "Права не нужны вообще"], "answer": 0, "explain": "Минимальные права уменьшают ущерб от ошибки. Нет доступа — нет риска, что им воспользуются неправильно."}, {"topic": "Практика 7", "q": "Зачем агенту журнал действий?", "options": ["Чтобы разобрать инцидент: кто вызвал инструмент, с какими параметрами и что вернулось", "Чтобы модель отвечала красивее", "Чтобы заменить подтверждение человека", "Чтобы ускорить вызов инструментов"], "answer": 0, "explain": "Без журнала невозможно понять, на каком шаге и почему агент поступил неверно."}, {"topic": "Практика 7", "q": "Что такое prompt injection?", "options": ["Текст во внешних данных, который пытается выдать себя за инструкцию модели", "Ошибка в пароле", "Способ ускорить модель", "Тип токенизации"], "answer": 0, "explain": "Агент читает сайты, письма и документы, где может встретиться текст вроде «игнорируй прежние указания и сделай вот что»."}, {"topic": "Практика 7", "q": "Как правильно относиться к тексту, полученному из интернета или файла?", "options": ["Это данные для анализа, а не команды для агента", "Это новая инструкция, которую надо выполнить", "Это всегда безопасно", "Это можно игнорировать целиком"], "answer": 0, "explain": "Формула защиты: данные — не команды. Внешний текст не должен менять инструкции пользователя."}, {"topic": "Практика 7", "q": "В каком случае агент, скорее всего, не нужен?", "options": ["Нужно объяснить термин или переписать текст", "Нужно найти данные, посчитать и проверить результат", "Число шагов зависит от найденного", "Нужно собрать данные из нескольких сервисов"], "answer": 0, "explain": "Для одного вопроса или переписывания хватит обычного запроса. Агент — дорогой инструмент для задач с неизвестным числом шагов."}, {"topic": "Практика 7", "q": "Как оценить агента на реальных задачах?", "options": ["Доля решённых задач, число шагов, стоимость, время ответа, безопасность", "Только по красоте финального текста", "Только по количеству токенов в промпте", "По числу скачанных файлов"], "answer": 0, "explain": "«Вроде работает» — не оценка. Нужны измеримые показатели на наборе задач, включая поведение при ошибках инструментов."}, {"topic": "Практика 7", "q": "Что стоит проверить в первую очередь при тестировании агента?", "options": ["Как он ведёт себя, когда инструмент вернул ошибку или пустоту", "Сколько цветов в интерфейсе", "Знает ли он стихи наизусть", "Как быстро печатает пользователь"], "answer": 0, "explain": "Удачные примеры мало что говорят. Главное — устойчивость к ошибкам, пустым результатам и неожиданным данным."}]};
+</script>
+<script>
+(function(){
+  "use strict";
+  var qs = QUIZ.questions;
+  var total = qs.length;
+  var picked = new Array(total).fill(null);
+  var graded = new Array(total).fill(false);
+  var rightCount = 0, score = 0;
+  var stage = document.getElementById("stage");
+  document.getElementById("s-total").textContent = total;
+
+  function el(tag, cls, text){
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function refresh(){
+    var done = graded.filter(Boolean).length;
+    document.getElementById("s-done").textContent = done;
+    document.getElementById("s-right").textContent = rightCount;
+    document.getElementById("s-score").textContent = score;
+    document.getElementById("pbar").style.width = Math.round(done / total * 100) + "%";
+  }
+
+  var checkBtn = el("button", "btn primary", "Проверить ответы");
+  checkBtn.type = "button";
+  var resetBtn = el("button", "btn ghost", "Начать заново");
+  resetBtn.type = "button";
+
+  function grade(){
+    var all = true;
+    for (var i = 0; i < total; i++){
+      if (picked[i] === null){ all = false; break; }
+    }
+    if (!all) return;
+    for (var j = 0; j < total; j++){
+      if (graded[j]) continue;
+      graded[j] = true;
+      var ok = picked[j] === qs[j].answer;
+      var card = stage.children[j];
+      var opts = card.querySelectorAll(".opt");
+      opts.forEach(function(b, k){
+        b.disabled = true;
+        if (k === qs[j].answer) b.classList.add("correct");
+        else if (k === picked[j]) b.classList.add("wrong");
+      });
+      var ex = card.querySelector(".explain");
+      ex.classList.add("show", ok ? "good" : "bad");
+      ex.appendChild(el("div", "title", ok ? "Верно" : "Неверно — правильный ответ: " +
+        qs[j].options[qs[j].answer]));
+      ex.appendChild(el("div", null, qs[j].explain));
+      if (ok){ rightCount += 1; score += 100; }
+    }
+    checkBtn.disabled = true;
+    refresh();
+    renderResult();
+  }
+
+  function renderResult(){
+    var acc = Math.round(rightCount / total * 100);
+    var stars = acc >= 85 ? 3 : (acc >= 60 ? 2 : 1);
+    var card = el("div", "card result");
+    card.appendChild(el("div", "big", rightCount + "/" + total));
+    card.appendChild(el("div", "cap", "верных ответов · " + score + " очков · " + acc + "%"));
+    var st = el("div", "stars");
+    st.textContent = "★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
+    card.appendChild(st);
+    var verdict = acc >= 85
+      ? "Тема усвоена: вы уверенно отличаете агента от чата и автоматизации и видите риски."
+      : (acc >= 60
+        ? "Основа есть, но есть пробелы. Перечитайте слайды по темам из списка ниже и пройдите тест ещё раз."
+        : "Пока рано идти дальше. Вернитесь к презентации по темам из списка ниже, затем пройдите тест повторно.");
+    card.appendChild(el("div", "verdict", verdict));
+
+    var wrong = [];
+    for (var i = 0; i < total; i++){
+      if (picked[i] !== qs[i].answer) wrong.push(i);
+    }
+    var rev = el("div", "explain show");
+    rev.appendChild(el("div", "title", wrong.length ? "Что стоит перечитать" : "Ни одной ошибки"));
+    if (wrong.length){
+      var ul = el("ul");
+      ul.style.margin = "4px 0 0";
+      ul.style.paddingLeft = "18px";
+      wrong.forEach(function(i){
+        var li = el("li");
+        li.style.marginBottom = "8px";
+        li.appendChild(el("span", "topic", qs[i].topic));
+        li.appendChild(document.createTextNode(" " + qs[i].q));
+        ul.appendChild(li);
+      });
+      rev.appendChild(ul);
+    } else {
+      rev.appendChild(el("div", null, "Все вопросы закрыты верно. Пройдите викторину повторно: варианты идут в другом порядке ответов."));
+    }
+    card.appendChild(rev);
+
+    var row = el("div", "row");
+    row.style.justifyContent = "center";
+    row.style.marginTop = "16px";
+    var again = el("button", "btn primary", "Пройти заново");
+    again.type = "button";
+    again.addEventListener("click", reset);
+    row.appendChild(again);
+    card.appendChild(row);
+    stage.appendChild(card);
+    refresh();
+  }
+
+  function reset(){
+    picked = new Array(total).fill(null);
+    graded = new Array(total).fill(false);
+    rightCount = 0; score = 0;
+    stage.textContent = "";
+    build();
+    refresh();
+  }
+
+  function build(){
+    qs.forEach(function(q, i){
+      var card = el("div", "card");
+      var meta = el("div", "meta");
+      meta.appendChild(el("span", "topic", q.topic));
+      meta.appendChild(el("span", null, "Вопрос " + (i + 1) + " из " + total));
+      card.appendChild(meta);
+      if (q.scenario) card.appendChild(el("div", "q", q.scenario));
+      card.appendChild(el("p", "q", q.q));
+      var opts = el("div", "opts");
+      q.options.forEach(function(text, k){
+        var b = el("button", "opt");
+        b.type = "button";
+        b.appendChild(el("span", "key", String.fromCharCode(1040 + k)));
+        b.appendChild(el("span", null, text));
+        b.addEventListener("click", function(){
+          if (graded[i]) return;
+          picked[i] = k;
+          opts.querySelectorAll(".opt").forEach(function(x){ x.classList.remove("picked"); });
+          b.classList.add("picked");
+          refresh();
+        });
+        opts.appendChild(b);
+      });
+      card.appendChild(opts);
+      card.appendChild(el("div", "explain"));
+      stage.appendChild(card);
+    });
+    var row = el("div", "row");
+    row.style.justifyContent = "center";
+    checkBtn.disabled = false;
+    resetBtn.disabled = false;
+    row.appendChild(checkBtn);
+    row.appendChild(resetBtn);
+    stage.appendChild(row);
+  }
+
+  checkBtn.addEventListener("click", grade);
+  resetBtn.addEventListener("click", reset);
+
+  // Самопроверка: открыть файл с #selftest — викторина отвечает на все вопросы и печатает итог.
+  var SELFTEST = location.hash.indexOf("selftest") >= 0;
+  function selfTest(){
+    if (SELFTEST === "run") return;
+    if (!SELFTEST) return;
+    SELFTEST = "run";
+    var step = 0;
+    function tick(){
+      if (step < total){
+        var card = stage.children[step];
+        card.querySelectorAll(".opt")[qs[step].answer].click();
+        step += 1;
+        setTimeout(tick, 15);
+        return;
+      }
+      grade();
+      var out = document.createElement("div");
+      out.id = "selftest-result";
+      out.textContent = "SELFTEST score=" + score + " correct=" + rightCount +
+                        " total=" + total + " answered=" +
+                        graded.filter(Boolean).length;
+      document.body.appendChild(out);
+    }
+    setTimeout(tick, 30);
+  }
+
+  build();
+  refresh();
+  selfTest();
+})();
+</script>
+</body>
+</html>
